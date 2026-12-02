@@ -83,6 +83,7 @@ CREATE TABLE visit (
   diagnosis_code text REFERENCES diagnosis(code),
   symptoms       text[] NOT NULL DEFAULT '{}',
   vitals         vitals_t,
+  fee            numeric(8,2) NOT NULL DEFAULT 0 CHECK (fee >= 0),
   notes          text
 );
 

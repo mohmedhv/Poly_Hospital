@@ -12,7 +12,7 @@ joins. Documents may also differ in shape (a cardiology visit can add ECG fields
 a dermatology visit photos) without ALTER TABLE.
 
 **What PostgreSQL would lose by keeping it there.** The same read needs a 5-table
-join (visit, patient, doctor, prescription, prescription_item, medication) plus
+join (visit, patient, doctor, prescription, medication) plus
 aggregation of the child rows; adding a specialty-specific field means a schema
 migration or a sparse, mostly-NULL column set. Conversely, PostgreSQL stays the
 system of record for what needs integrity and concurrency (patients, booking,

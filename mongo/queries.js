@@ -6,6 +6,7 @@ const c = h.consultations;
 c.createIndex({ "patient.id": 1, visit_date: -1 });
 c.createIndex({ "doctor.id": 1, visit_date: -1 });
 c.createIndex({ diagnosis_code: 1 });
+c.createIndex({ symptoms: 1 });            // multikey index on an array
 
 print("\n=== Q1. One patient's consultation history - ONE read, no joins ===");
 printjson(c.find({ "patient.id": 42 }, { visit_date: 1, "doctor.name": 1, diagnosis_code: 1, prescriptions: 1 })
@@ -25,17 +26,21 @@ printjson(c.aggregate([
   { $sort: { times: -1 } }, { $limit: 5 }
 ]).toArray());
 
-print("\n=== Q4. Urgent visits with high blood pressure (nested field + array match) ===");
-print("count =", c.countDocuments({ tags: "urgent", "vitals.bp.systolic": { $gte: 150 } }));
+print("\n=== Q4. Chest-pain visits with high blood pressure (array match + nested field) ===");
+print("count =", c.countDocuments({ symptoms: "chest pain", "vitals.bp.systolic": { $gte: 150 } }));
 
-print("\n=== Q5. [AGGREGATION] Visits per month for the Cardiologist specialty ===");
+print("\n=== Q5. [AGGREGATION] Visits per month for the Cardiology specialty ===");
 printjson(c.aggregate([
-  { $match: { "doctor.specialty": "Cardiologist" } },
+  { $match: { "doctor.specialty": "Cardiology" } },
   { $group: { _id: { $dateToString: { format: "%Y-%m", date: "$visit_date" } }, visits: { $sum: 1 } } },
   { $sort: { _id: 1 } }, { $limit: 6 }
 ]).toArray());
 
-print("\n=== Q6. Allergic patients who still received a prescription (cross-check) ===");
-print("count =", c.countDocuments({ "patient.allergies.0": { $exists: true }, "prescriptions.0": { $exists: true } }));
+print("\n=== Q6. [AGGREGATION] Most common allergies among patients seen ($unwind on patient.allergies) ===");
+printjson(c.aggregate([
+  { $unwind: "$patient.allergies" },
+  { $group: { _id: "$patient.allergies", consultations: { $sum: 1 } } },
+  { $sort: { consultations: -1 } }
+]).toArray());
 
 print("\nTotal documents:", c.countDocuments());
